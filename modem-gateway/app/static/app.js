@@ -260,8 +260,7 @@ async function loadSettings() {
   if (!s) return;
   setValue('set-serial', s.serial_port);
   setValue('set-baud', s.baud_rate);
-  setChecked('set-ai', s.ai_enabled === 'true');
-  setChecked('set-ai-auto', s.ai_auto_reply === 'true');
+  setChecked('set-ai-auto', s.ai_auto_reply === 'true' || s.ai_enabled === 'true');
   setChecked('set-mqtt', s.mqtt_enabled === 'true');
   setValue('set-mqtt-host', s.mqtt_host);
   setValue('set-mqtt-port', s.mqtt_port);
@@ -273,7 +272,7 @@ async function saveSettings() {
   const settings = {
     serial_port: document.getElementById('set-serial').value,
     baud_rate: document.getElementById('set-baud').value,
-    ai_enabled: document.getElementById('set-ai').checked.toString(),
+    ai_enabled: document.getElementById('set-ai-auto').checked.toString(),
     ai_auto_reply: document.getElementById('set-ai-auto').checked.toString(),
     mqtt_enabled: document.getElementById('set-mqtt').checked.toString(),
     mqtt_host: document.getElementById('set-mqtt-host').value,
@@ -283,10 +282,6 @@ async function saveSettings() {
   };
   const res = await api('/api/settings', 'POST', { settings });
   setStatus(statusEl, res && res.success ? '✅ Gespeichert!' : '❌ Fehler', res && res.success ? 'ok' : 'err');
-}
-
-function toggleAI(cb) {
-  document.getElementById('set-ai-auto').disabled = !cb.checked;
 }
 
 async function sendAt() {
