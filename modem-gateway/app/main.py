@@ -37,6 +37,7 @@ MQTT_PASS     = os.getenv("MQTT_PASSWORD", "")
 AI_ENABLED    = os.getenv("AI_ENABLED", "false").lower() == "true"
 SUPERVISOR_TOKEN = os.getenv("SUPERVISOR_TOKEN", "")
 HA_API = "http://supervisor/core/api"
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
 # ── Globals ───────────────────────────────────────────────────────────────────
 modem: Optional[ModemManager] = None
@@ -128,35 +129,46 @@ def on_sms_received(sms: dict):
 
 
 def ai_reply(sender: str, message: str):
-    """Generate AI response via HA conversation API and send as SMS."""
+    """Generate AI response via Anthropic Claude API and send as SMS."""
     try:
-        logger.info("Generating AI reply for SMS from %s", sender)
+        api_key = ANTHROPIC_API_KEY
+        if db:
+            api_key = db.get_setting("anthropic_api_key", api_key)
+        if not api_key:
+            logger.error("AI reply: kein Anthropic API Key konfiguriert!")
+            return
+        logger.info("Generating Claude reply for SMS from %s", sender)
         headers = {
-            "Authorization": f"Bearer {SUPERVISOR_TOKEN}",
-            "Content-Type": "application/json",
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
         }
         payload = {
-            "text": f"Eingehende SMS von {sender}: {message}\n\nBitte antworte kurz und präzise auf diese SMS (max 160 Zeichen).",
-            "language": "de",
+            "model": "claude-haiku-4-5",
+            "max_tokens": 200,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": f"Du bist ein freundlicher SMS-Assistent. Antworte kurz auf diese SMS (maximal 160 Zeichen, kein Präfix nötig): {message}"
+                }
+            ],
         }
         resp = httpx.post(
-            f"{HA_API}/conversation/process",
+            "https://api.anthropic.com/v1/messages",
             json=payload,
             headers=headers,
             timeout=30,
         )
         if resp.status_code == 200:
             data = resp.json()
-            reply_text = data.get("response", {}).get("speech", {}).get("plain", {}).get("speech", "")
+            reply_text = data["content"][0]["text"].strip()[:160]
             if reply_text and modem:
-                # Auf 160 Zeichen kürzen
-                reply_text = reply_text[:160]
                 success = modem.send_sms(sender, reply_text)
                 if success and db:
                     db.save_outbox(sender, reply_text, "sent", "[KI-Antwort]")
-                logger.info("AI reply sent to %s: %s", sender, reply_text[:50])
+                logger.info("Claude reply sent to %s: %s", sender, reply_text[:50])
         else:
-            logger.error("HA conversation API error: %s", resp.status_code)
+            logger.error("Anthropic API error: %s – %s", resp.status_code, resp.text[:200])
     except Exception as e:
         logger.error("AI reply failed: %s", e)
 
