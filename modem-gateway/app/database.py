@@ -107,6 +107,13 @@ class DatabaseManager:
 
     def save_sms(self, sender: str, message: str, timestamp: str, modem_index: int = None) -> int:
         c = self._conn()
+        # Duplikat-Schutz: gleicher modem_index → nicht nochmal speichern
+        if modem_index is not None:
+            existing = c.execute(
+                "SELECT id FROM sms_inbox WHERE modem_index=?", (modem_index,)
+            ).fetchone()
+            if existing:
+                return existing[0]
         cur = c.execute(
             "INSERT INTO sms_inbox (sender, message, timestamp, modem_index) VALUES (?, ?, ?, ?)",
             (sender, message, timestamp, modem_index),

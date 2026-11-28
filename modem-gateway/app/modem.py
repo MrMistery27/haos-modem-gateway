@@ -334,23 +334,32 @@ class ModemManager:
 
     def _poll_loop(self):
         """Background loop: check for new SMS every 10 s."""
+        was_offline = not self.connected
         while not self._stop_polling.is_set():
             try:
                 if self.connected:
-                    messages = self.read_sms()
-                    current_indices = {msg["index"] for msg in messages}
-                    new_indices = current_indices - self._last_sms_indices
-                    if new_indices and self._sms_callback:
-                        new_msgs = [m for m in messages if m["index"] in new_indices]
-                        for msg in new_msgs:
-                            logger.info(
-                                "New SMS from %s: %s…",
-                                msg["sender"],
-                                msg["message"][:40],
-                            )
-                            self._sms_callback(msg)
-                    self._last_sms_indices = current_indices
+                    if was_offline:
+                        # Gerade wieder verbunden: Indices neu setzen, keine alten SMS als neu behandeln
+                        existing = self.read_sms()
+                        self._last_sms_indices = {msg["index"] for msg in existing}
+                        was_offline = False
+                        logger.info("Modem reconnected, seeded %d SMS indices", len(self._last_sms_indices))
+                    else:
+                        messages = self.read_sms()
+                        current_indices = {msg["index"] for msg in messages}
+                        new_indices = current_indices - self._last_sms_indices
+                        if new_indices and self._sms_callback:
+                            new_msgs = [m for m in messages if m["index"] in new_indices]
+                            for msg in new_msgs:
+                                logger.info(
+                                    "New SMS from %s: %s…",
+                                    msg["sender"],
+                                    msg["message"][:40],
+                                )
+                                self._sms_callback(msg)
+                        self._last_sms_indices = current_indices
                 else:
+                    was_offline = True
                     self._reconnect()
             except Exception as e:
                 logger.exception("Error in SMS polling loop: %s", e)
