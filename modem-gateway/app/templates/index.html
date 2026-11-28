@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GSM Modem Gateway</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <span class="header-icon">📡</span>
+        <h1>GSM Modem Gateway</h1>
+      </div>
+      <div class="header-status">
+        <span id="modem-badge" class="badge badge-offline">Offline</span>
+        <span id="unread-badge" class="badge badge-blue" style="display:none">0 neu</span>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+      <button class="tab" onclick="showTab('sms')">💬 SMS</button>
+      <button class="tab" onclick="showTab('contacts')">👤 Kontakte</button>
+      <button class="tab" onclick="showTab('settings')">⚙️ Einstellungen</button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content active">
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-label">Verbindung</div>
+          <div class="card-value" id="stat-connected">–</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Netz</div>
+          <div class="card-value" id="stat-network">–</div>
+        </div>
+        <div class="card">
+          <div class="card-label">SIM</div>
+          <div class="card-value small" id="stat-sim">–</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Modell</div>
+          <div class="card-value small" id="stat-model">–</div>
+        </div>
+      </div>
+
+      <div class="card signal-card">
+        <div class="card-label">Signalstärke</div>
+        <div class="signal-bar-wrap">
+          <div class="signal-bar" id="signal-bar"></div>
+        </div>
+        <div class="signal-pct" id="signal-pct">–</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Letzte Nachrichten</div>
+        <div id="recent-sms" class="sms-list"></div>
+        <button class="btn-link" onclick="showTab('sms')">Alle anzeigen →</button>
+      </div>
+    </div>
+
+    <!-- SMS -->
+    <div id="tab-sms" class="tab-content">
+      <div class="card">
+        <div class="card-label">Neue SMS senden</div>
+        <div class="compose">
+          <div class="compose-row">
+            <input id="sms-to" type="text" placeholder="Nummer oder Kontakt wählen" class="input" list="contact-list">
+            <datalist id="contact-list"></datalist>
+          </div>
+          <textarea id="sms-text" class="input textarea" placeholder="Nachricht…" rows="3" maxlength="160"></textarea>
+          <div class="compose-footer">
+            <span id="sms-chars">160</span> Zeichen übrig
+            <button class="btn btn-primary" onclick="sendSms()">Senden 📤</button>
+          </div>
+        </div>
+        <div id="sms-status" class="status-msg"></div>
+      </div>
+
+      <div class="card">
+        <div class="tab-row">
+          <button class="tab-small active" onclick="showSmsTab('inbox', this)">📥 Eingang</button>
+          <button class="tab-small" onclick="showSmsTab('outbox', this)">📤 Ausgang</button>
+        </div>
+        <div id="sms-inbox-list" class="sms-list"></div>
+        <div id="sms-outbox-list" class="sms-list" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div id="tab-contacts" class="tab-content">
+      <div class="card">
+        <div class="card-header-row">
+          <span class="card-label">Kontakte</span>
+          <button class="btn btn-primary btn-sm" onclick="openContactModal()">+ Neu</button>
+        </div>
+        <div id="contacts-list" class="contacts-list"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="tab-settings" class="tab-content">
+      <div class="card">
+        <div class="card-label">Modem</div>
+        <div class="form-group">
+          <label>Serieller Port</label>
+          <input id="set-serial" class="input" type="text" value="/dev/ttyUSB2">
+        </div>
+        <div class="form-group">
+          <label>Baud Rate</label>
+          <input id="set-baud" class="input" type="number" value="115200">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">KI-Integration</div>
+        <div class="form-group toggle-row">
+          <label>KI-Modus aktivieren</label>
+          <label class="toggle">
+            <input type="checkbox" id="set-ai" onchange="toggleAI(this)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-group toggle-row">
+          <label>Auto-Antwort bei eingehender SMS</label>
+          <label class="toggle">
+            <input type="checkbox" id="set-ai-auto">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">MQTT</div>
+        <div class="form-group toggle-row">
+          <label>MQTT aktivieren</label>
+          <label class="toggle">
+            <input type="checkbox" id="set-mqtt">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>MQTT Host</label>
+          <input id="set-mqtt-host" class="input" type="text" value="core-mosquitto">
+        </div>
+        <div class="form-group">
+          <label>MQTT Port</label>
+          <input id="set-mqtt-port" class="input" type="number" value="1883">
+        </div>
+        <div class="form-group">
+          <label>Benutzername</label>
+          <input id="set-mqtt-user" class="input" type="text">
+        </div>
+        <div class="form-group">
+          <label>Passwort</label>
+          <input id="set-mqtt-pass" class="input" type="password">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Debug – AT-Befehl</div>
+        <div class="compose-row">
+          <input id="at-cmd" class="input" type="text" placeholder="AT+CSQ" style="flex:1">
+          <button class="btn btn-secondary" onclick="sendAt()">Senden</button>
+        </div>
+        <pre id="at-response" class="at-output"></pre>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveSettings()" style="width:100%;margin-top:1rem">Speichern ✓</button>
+      <div id="settings-status" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- Contact Modal -->
+  <div id="contact-modal" class="modal" style="display:none">
+    <div class="modal-box">
+      <h3 id="modal-title">Kontakt erstellen</h3>
+      <input type="hidden" id="modal-contact-id">
+      <div class="form-group">
+        <label>Name</label>
+        <input id="modal-name" class="input" type="text" placeholder="Max Mustermann">
+      </div>
+      <div class="form-group">
+        <label>Nummer</label>
+        <input id="modal-number" class="input" type="tel" placeholder="+49...">
+      </div>
+      <div class="form-group">
+        <label>Notizen</label>
+        <input id="modal-notes" class="input" type="text" placeholder="Optional">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeContactModal()">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveContact()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

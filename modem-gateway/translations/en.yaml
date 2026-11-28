@@ -1,0 +1,28 @@
+configuration:
+  serial_port:
+    name: Serial Port
+    description: Path to the modem serial port (e.g. /dev/ttyUSB2)
+  baud_rate:
+    name: Baud Rate
+    description: Serial baud rate (default 115200)
+  ai_enabled:
+    name: AI Mode
+    description: Enable AI-powered SMS responses
+  ai_auto_reply:
+    name: Auto Reply
+    description: Automatically reply to incoming SMS with AI
+  mqtt_enabled:
+    name: MQTT
+    description: Enable MQTT integration for Home Assistant
+  mqtt_host:
+    name: MQTT Host
+    description: MQTT broker hostname
+  mqtt_port:
+    name: MQTT Port
+    description: MQTT broker port
+  mqtt_username:
+    name: MQTT Username
+    description: MQTT authentication username
+  mqtt_password:
+    name: MQTT Password
+    description: MQTT authentication password

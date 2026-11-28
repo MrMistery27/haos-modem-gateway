@@ -1,0 +1,43 @@
+name: GSM Modem Gateway
+version: "1.0.0"
+slug: modem_gateway
+description: SMS & Anruf-Gateway mit KI-Integration für Quectel EC25
+url: https://github.com/mirco/haos-modem-gateway
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8080
+panel_icon: mdi:phone-message
+panel_title: Modem Gateway
+homeassistant_api: false
+options:
+  serial_port: /dev/ttyUSB2
+  baud_rate: 115200
+  ai_enabled: false
+  ai_auto_reply: false
+  mqtt_enabled: false
+  mqtt_host: core-mosquitto
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+schema:
+  serial_port: str
+  baud_rate: int
+  ai_enabled: bool
+  ai_auto_reply: bool
+  mqtt_enabled: bool
+  mqtt_host: str
+  mqtt_port: int
+  mqtt_username: str
+  mqtt_password: str
+devices:
+  - /dev/ttyUSB0
+  - /dev/ttyUSB1
+  - /dev/ttyUSB2
+  - /dev/ttyUSB3
+map:
+  - config:rw

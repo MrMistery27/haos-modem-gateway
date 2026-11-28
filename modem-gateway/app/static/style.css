@@ -1,0 +1,121 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #1c1c1e;
+  --bg2: #2c2c2e;
+  --bg3: #3a3a3c;
+  --blue: #0a84ff;
+  --green: #30d158;
+  --red: #ff453a;
+  --yellow: #ffd60a;
+  --text: #f2f2f7;
+  --text2: #aeaeb2;
+  --radius: 12px;
+  --gap: 1rem;
+}
+
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; min-height: 100vh; }
+
+.app { max-width: 800px; margin: 0 auto; padding: 0 0 2rem; }
+
+/* Header */
+.header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1rem 0.5rem; border-bottom: 1px solid var(--bg3); }
+.header-left { display: flex; align-items: center; gap: 0.5rem; }
+.header-icon { font-size: 1.5rem; }
+h1 { font-size: 1.1rem; font-weight: 600; }
+.header-status { display: flex; gap: 0.5rem; }
+
+/* Badges */
+.badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.badge-online { background: rgba(48,209,88,0.2); color: var(--green); }
+.badge-offline { background: rgba(255,69,58,0.2); color: var(--red); }
+.badge-blue { background: rgba(10,132,255,0.2); color: var(--blue); }
+
+/* Tabs */
+.tabs { display: flex; gap: 2px; padding: 0.75rem 1rem 0; overflow-x: auto; }
+.tab { background: transparent; border: none; color: var(--text2); cursor: pointer; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; white-space: nowrap; transition: all 0.15s; }
+.tab:hover { background: var(--bg3); color: var(--text); }
+.tab.active { background: var(--bg2); color: var(--text); font-weight: 600; }
+
+/* Tab content */
+.tab-content { display: none; padding: 1rem; }
+.tab-content.active { display: block; }
+
+/* Cards */
+.card { background: var(--bg2); border-radius: var(--radius); padding: 1rem; margin-bottom: var(--gap); }
+.card-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text2); margin-bottom: 0.5rem; }
+.card-value { font-size: 1.3rem; font-weight: 600; }
+.card-value.small { font-size: 0.9rem; font-weight: 500; color: var(--text2); }
+.card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
+.card-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+
+/* Signal bar */
+.signal-card { }
+.signal-bar-wrap { background: var(--bg3); border-radius: 999px; height: 12px; margin: 0.5rem 0; overflow: hidden; }
+.signal-bar { height: 100%; border-radius: 999px; transition: width 0.5s, background 0.5s; }
+.signal-pct { font-size: 0.85rem; color: var(--text2); }
+
+/* SMS list */
+.sms-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.sms-item { background: var(--bg3); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.sms-item.unread { border-left: 3px solid var(--blue); }
+.sms-sender { font-weight: 600; font-size: 0.9rem; }
+.sms-time { font-size: 0.75rem; color: var(--text2); }
+.sms-body { font-size: 0.9rem; color: var(--text); word-break: break-word; }
+.sms-actions { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+
+/* Compose */
+.compose { display: flex; flex-direction: column; gap: 0.5rem; }
+.compose-row { display: flex; gap: 0.5rem; }
+.compose-footer { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text2); }
+
+/* Inputs */
+.input { background: var(--bg3); border: 1px solid var(--bg3); border-radius: 8px; color: var(--text); font-size: 0.9rem; padding: 0.6rem 0.8rem; width: 100%; outline: none; transition: border 0.15s; }
+.input:focus { border-color: var(--blue); }
+.textarea { resize: vertical; font-family: inherit; }
+
+/* Buttons */
+.btn { border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; padding: 0.6rem 1.2rem; transition: opacity 0.15s; }
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-secondary { background: var(--bg3); color: var(--text); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-sm { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+.btn-link { background: none; border: none; color: var(--blue); cursor: pointer; font-size: 0.85rem; padding: 0.3rem 0; }
+
+/* Tab-small (inbox/outbox) */
+.tab-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.tab-small { background: var(--bg3); border: none; border-radius: 6px; color: var(--text2); cursor: pointer; font-size: 0.82rem; padding: 0.3rem 0.8rem; }
+.tab-small.active { background: var(--blue); color: #fff; }
+
+/* Contacts */
+.contacts-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.contact-item { background: var(--bg3); border-radius: 8px; padding: 0.7rem 1rem; display: flex; align-items: center; justify-content: space-between; }
+.contact-info .contact-name { font-weight: 600; }
+.contact-info .contact-number { font-size: 0.82rem; color: var(--text2); }
+.contact-actions { display: flex; gap: 0.4rem; }
+
+/* Settings */
+.form-group { margin-bottom: 0.9rem; }
+.form-group label { display: block; font-size: 0.82rem; color: var(--text2); margin-bottom: 0.3rem; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; }
+.toggle { position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: var(--bg3); border-radius: 999px; transition: 0.2s; }
+.toggle-slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+.toggle input:checked + .toggle-slider { background: var(--blue); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+/* AT output */
+.at-output { background: #000; border-radius: 8px; color: #0f0; font-family: monospace; font-size: 0.82rem; margin-top: 0.5rem; min-height: 60px; padding: 0.75rem; white-space: pre-wrap; }
+
+/* Status msg */
+.status-msg { font-size: 0.85rem; margin-top: 0.5rem; min-height: 1.2em; }
+.status-msg.ok { color: var(--green); }
+.status-msg.err { color: var(--red); }
+
+/* Modal */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 999; }
+.modal-box { background: var(--bg2); border-radius: var(--radius); padding: 1.5rem; width: 90%; max-width: 400px; }
+.modal-box h3 { margin-bottom: 1rem; }
+.modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
