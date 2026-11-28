@@ -253,10 +253,10 @@ class ModemManager:
                     buf += chunk
                     decoded = buf.decode(errors="replace")
                     if "OK" in decoded or "+CMGS:" in decoded:
-                        # Zeichensatz zurücksetzen
-                self.serial.write(b'AT+CSCS="GSM"\r\n')
-                time.sleep(0.3)
-                logger.info("SMS sent to %s", number)
+                        # Zeichensatz zurücksetzen auf GSM
+                        self.serial.write(b'AT+CSCS="GSM"\r\n')
+                        time.sleep(0.3)
+                        logger.info("SMS sent to %s", number)
                         return True
                     if "ERROR" in decoded:
                         logger.error("SMS send error: %s", decoded)
