@@ -59,7 +59,9 @@ async def lifespan(app: FastAPI):
         mqtt.disconnect()
     logger.info("Modem Gateway stopped.")
 
-app = FastAPI(title="GSM Modem Gateway", lifespan=lifespan)
+import os
+INGRESS_PATH = os.getenv("INGRESS_PATH", "")
+app = FastAPI(title="GSM Modem Gateway", lifespan=lifespan, root_path=INGRESS_PATH)
 app.mount("/static", StaticFiles(directory="/app/static"), name="static")
 templates = Jinja2Templates(directory="/app/templates")
 

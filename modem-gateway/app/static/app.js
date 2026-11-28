@@ -20,8 +20,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ── WebSocket ─────────────────────────────────────────────────────────────────
 function connectWS() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const base = window.location.pathname.replace(/\/+$/, "");
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}${base}/ws`);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === 'status') updateStatus(msg.data);
