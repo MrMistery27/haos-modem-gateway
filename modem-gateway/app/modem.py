@@ -78,6 +78,20 @@ class ModemManager:
     # -------------------------------------------------------------------------
 
 
+
+    @staticmethod
+    def _decode_ucs2_if_needed(text: str) -> str:
+        """Decode UCS-2 hex string to readable text if needed."""
+        t = text.strip()
+        if len(t) >= 4 and len(t) % 4 == 0 and all(c in "0123456789ABCDEFabcdef" for c in t):
+            try:
+                decoded = bytes.fromhex(t).decode("utf-16-be")
+                if decoded.isprintable() or any(ord(c) > 127 for c in decoded):
+                    return decoded
+            except Exception:
+                pass
+        return text
+
     @staticmethod
     def _needs_ucs2(text: str) -> bool:
         """Check if text requires UCS-2 encoding (contains non-GSM7 chars)."""
@@ -239,7 +253,10 @@ class ModemManager:
                     buf += chunk
                     decoded = buf.decode(errors="replace")
                     if "OK" in decoded or "+CMGS:" in decoded:
-                        logger.info("SMS sent to %s", number)
+                        # Zeichensatz zurücksetzen
+                self.serial.write(b'AT+CSCS="GSM"\r\n')
+                time.sleep(0.3)
+                logger.info("SMS sent to %s", number)
                         return True
                     if "ERROR" in decoded:
                         logger.error("SMS send error: %s", decoded)
@@ -289,11 +306,12 @@ class ModemManager:
                         break
                     body_lines.append(lines[i])
                     i += 1
+                raw_message = "\n".join(body_lines).strip()
                 messages.append({
                     "index": idx,
-                    "sender": sender,
+                    "sender": self._decode_ucs2_if_needed(sender),
                     "timestamp": timestamp,
-                    "message": "\n".join(body_lines).strip(),
+                    "message": self._decode_ucs2_if_needed(raw_message),
                     "read": stat in ("REC READ", "STO SENT"),
                 })
                 continue
