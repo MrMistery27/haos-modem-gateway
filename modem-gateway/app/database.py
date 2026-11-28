@@ -55,6 +55,11 @@ class DatabaseManager:
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS known_contacts (
+                number TEXT PRIMARY KEY,
+                first_seen TEXT DEFAULT (datetime('now')),
+                message_count INTEGER DEFAULT 0
+            );
         """)
         c.commit()
 

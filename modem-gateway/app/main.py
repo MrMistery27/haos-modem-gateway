@@ -150,6 +150,17 @@ def ai_reply(sender: str, message: str):
             if custom:
                 system_prompt = custom
 
+        # Erstkonktakt tracken
+        is_first = False
+        if db:
+            is_first = db.is_first_contact(sender)
+            db.track_contact(sender)
+
+        # Kontext-Nachricht aufbauen
+        user_content = message
+        if is_first:
+            user_content = f"[ERSTKONTAKT - stelle dich kurz vor] {message}"
+
         payload = {
             "model": "claude-haiku-4-5",
             "max_tokens": 300,
@@ -157,7 +168,7 @@ def ai_reply(sender: str, message: str):
             "messages": [
                 {
                     "role": "user",
-                    "content": message
+                    "content": user_content
                 }
             ],
         }
