@@ -143,13 +143,21 @@ def ai_reply(sender: str, message: str):
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
         }
+        # System-Prompt aus DB lesen
+        system_prompt = "Du bist ein freundlicher SMS-Assistent. Antworte kurz und natürlich (maximal 160 Zeichen)."
+        if db:
+            custom = db.get_setting("ai_system_prompt", "")
+            if custom:
+                system_prompt = custom
+
         payload = {
             "model": "claude-haiku-4-5",
-            "max_tokens": 200,
+            "max_tokens": 300,
+            "system": system_prompt,
             "messages": [
                 {
                     "role": "user",
-                    "content": f"Du bist ein freundlicher SMS-Assistent. Antworte kurz auf diese SMS (maximal 160 Zeichen, kein Präfix nötig): {message}"
+                    "content": message
                 }
             ],
         }

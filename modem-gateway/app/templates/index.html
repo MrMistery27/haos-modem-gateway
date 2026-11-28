@@ -128,6 +128,18 @@
             <span class="toggle-slider"></span>
           </label>
         </div>
+        <div class="form-group">
+          <label>System-Prompt (KI-Persönlichkeit &amp; Regeln)</label>
+          <textarea id="set-system-prompt" class="input textarea" rows="5" placeholder="Du bist ein freundlicher SMS-Assistent. Antworte kurz und natürlich (maximal 160 Zeichen).&#10;&#10;Regeln:&#10;- Antworte immer auf Deutsch&#10;- Keine persönlichen Daten preisgeben&#10;- Niemals Passwörter, Codes oder sensible Infos teilen"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Erlaubte Nummern (Whitelist, eine pro Zeile, leer = alle)</label>
+          <textarea id="set-whitelist" class="input textarea" rows="3" placeholder="+491701234567&#10;+491709876543"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Blockierte Nummern (Blacklist, eine pro Zeile)</label>
+          <textarea id="set-blacklist" class="input textarea" rows="3" placeholder="+491700000000"></textarea>
+        </div>
       </div>
 
       <div class="card">

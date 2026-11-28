@@ -77,6 +77,23 @@ class ModemManager:
     # Raw I/O
     # -------------------------------------------------------------------------
 
+
+    @staticmethod
+    def _needs_ucs2(text: str) -> bool:
+        """Check if text requires UCS-2 encoding (contains non-GSM7 chars)."""
+        gsm7 = set('@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\x1bÆæßÉ !\"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà')
+        return any(c not in gsm7 for c in text)
+
+    @staticmethod
+    def _encode_ucs2(text: str) -> str:
+        """Encode text to UCS-2 hex string."""
+        return text.encode('utf-16-be').hex().upper()
+
+    @staticmethod
+    def _encode_phone_ucs2(number: str) -> str:
+        """Encode phone number to UCS-2 hex string."""
+        return number.encode('utf-16-be').hex().upper()
+
     def _raw_command(self, cmd: str, timeout: float = 2) -> str:
         """Send raw AT command and return full response string."""
         if self.serial is None or not self.serial.is_open:
@@ -176,12 +193,24 @@ class ModemManager:
         try:
             with self.lock:
                 self.serial.timeout = 10
-                # Set text mode
-                self.serial.write(b"AT+CMGF=1\r\n")
-                time.sleep(0.3)
-                self.serial.reset_input_buffer()
-                # Send CMGS
-                cmd = f'AT+CMGS="{number}"\r\n'
+                use_ucs2 = self._needs_ucs2(message)
+                if use_ucs2:
+                    # UCS-2 Modus für Umlaute/Emojis
+                    self.serial.write(b'AT+CSCS="UCS2"\r\n')
+                    time.sleep(0.3)
+                    self.serial.write(b"AT+CMGF=1\r\n")
+                    time.sleep(0.3)
+                    self.serial.reset_input_buffer()
+                    encoded_number = self._encode_phone_ucs2(number)
+                    cmd = f'AT+CMGS="{encoded_number}"\r\n'
+                else:
+                    # Standard GSM-7 Modus
+                    self.serial.write(b'AT+CSCS="GSM"\r\n')
+                    time.sleep(0.3)
+                    self.serial.write(b"AT+CMGF=1\r\n")
+                    time.sleep(0.3)
+                    self.serial.reset_input_buffer()
+                    cmd = f'AT+CMGS="{number}"\r\n'
                 self.serial.write(cmd.encode())
                 time.sleep(0.5)
                 # Wait for '>' prompt
@@ -197,7 +226,11 @@ class ModemManager:
                     logger.error("No '>' prompt received for SMS send")
                     return False
                 # Send message text + Ctrl+Z
-                self.serial.write((message + "\x1a").encode())
+                if use_ucs2:
+                    encoded_msg = self._encode_ucs2(message)
+                    self.serial.write((encoded_msg + "\x1a").encode())
+                else:
+                    self.serial.write((message + "\x1a").encode())
                 # Wait for OK or +CMGS response
                 deadline = time.time() + 15
                 buf = b""
