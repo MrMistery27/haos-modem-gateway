@@ -43,11 +43,14 @@ modem: Optional[ModemManager] = None
 db: Optional[DatabaseManager] = None
 mqtt: Optional[MQTTClient] = None
 ws_clients: list[WebSocket] = []
+_main_loop: asyncio.AbstractEventLoop = None
 
 # ── Lifespan ──────────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global modem, db, mqtt
+    global _main_loop
+    _main_loop = asyncio.get_event_loop()
     logger.info("Starting Modem Gateway…")
     db = DatabaseManager()
     modem = ModemManager(port=SERIAL_PORT, baud_rate=BAUD_RATE)
@@ -101,10 +104,11 @@ def on_sms_received(sms: dict):
         )
     if mqtt:
         mqtt.publish_sms_received(sms)
-    asyncio.run_coroutine_threadsafe(
-        broadcast({"type": "sms", "data": sms}),
-        asyncio.get_event_loop(),
-    )
+    if _main_loop:
+        asyncio.run_coroutine_threadsafe(
+            broadcast({"type": "sms", "data": sms}),
+            _main_loop,
+        )
     logger.info("New SMS from %s saved to DB", sms["sender"])
 
     # KI Auto-Antwort - immer aus DB lesen (nicht aus startup-env)
