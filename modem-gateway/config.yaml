@@ -1,5 +1,5 @@
 name: GSM Modem Gateway
-version: "1.0.3"
+version: "1.0.4"
 slug: modem_gateway
 description: SMS & Anruf-Gateway mit KI-Integration für Quectel EC25
 url: https://github.com/MrMistery27/haos-modem-gateway
@@ -13,7 +13,7 @@ ingress: true
 ingress_port: 8080
 panel_icon: mdi:phone-message
 panel_title: Modem Gateway
-homeassistant_api: false
+homeassistant_api: true
 options:
   serial_port: /dev/ttyUSB2
   baud_rate: 115200

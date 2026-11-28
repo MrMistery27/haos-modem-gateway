@@ -2,6 +2,7 @@
 main.py – FastAPI application for GSM Modem Gateway
 """
 import asyncio
+import threading
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.requests import Request
 from pydantic import BaseModel
+import httpx
 
 from modem import ModemManager
 from database import DatabaseManager
@@ -33,6 +35,8 @@ MQTT_PORT     = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_USER     = os.getenv("MQTT_USERNAME", "")
 MQTT_PASS     = os.getenv("MQTT_PASSWORD", "")
 AI_ENABLED    = os.getenv("AI_ENABLED", "false").lower() == "true"
+SUPERVISOR_TOKEN = os.getenv("SUPERVISOR_TOKEN", "")
+HA_API = "http://supervisor/core/api"
 
 # ── Globals ───────────────────────────────────────────────────────────────────
 modem: Optional[ModemManager] = None
@@ -102,6 +106,51 @@ def on_sms_received(sms: dict):
         asyncio.get_event_loop(),
     )
     logger.info("New SMS from %s saved to DB", sms["sender"])
+
+    # KI Auto-Antwort
+    ai_auto = False
+    if db:
+        ai_auto = db.get_setting("ai_auto_reply", "false") == "true"
+    if AI_ENABLED and ai_auto and SUPERVISOR_TOKEN:
+        threading.Thread(
+            target=ai_reply,
+            args=(sms["sender"], sms["message"]),
+            daemon=True
+        ).start()
+
+
+def ai_reply(sender: str, message: str):
+    """Generate AI response via HA conversation API and send as SMS."""
+    try:
+        logger.info("Generating AI reply for SMS from %s", sender)
+        headers = {
+            "Authorization": f"Bearer {SUPERVISOR_TOKEN}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "text": f"Eingehende SMS von {sender}: {message}\n\nBitte antworte kurz und präzise auf diese SMS (max 160 Zeichen).",
+            "language": "de",
+        }
+        resp = httpx.post(
+            f"{HA_API}/conversation/process",
+            json=payload,
+            headers=headers,
+            timeout=30,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            reply_text = data.get("response", {}).get("speech", {}).get("plain", {}).get("speech", "")
+            if reply_text and modem:
+                # Auf 160 Zeichen kürzen
+                reply_text = reply_text[:160]
+                success = modem.send_sms(sender, reply_text)
+                if success and db:
+                    db.save_outbox(sender, reply_text, "sent", "[KI-Antwort]")
+                logger.info("AI reply sent to %s: %s", sender, reply_text[:50])
+        else:
+            logger.error("HA conversation API error: %s", resp.status_code)
+    except Exception as e:
+        logger.error("AI reply failed: %s", e)
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.get("/", response_class=HTMLResponse)
