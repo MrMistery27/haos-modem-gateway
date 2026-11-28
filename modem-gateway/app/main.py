@@ -107,16 +107,20 @@ def on_sms_received(sms: dict):
     )
     logger.info("New SMS from %s saved to DB", sms["sender"])
 
-    # KI Auto-Antwort
-    ai_auto = False
+    # KI Auto-Antwort - immer aus DB lesen (nicht aus startup-env)
     if db:
+        ai_enabled_now = db.get_setting("ai_enabled", str(AI_ENABLED).lower()) == "true"
         ai_auto = db.get_setting("ai_auto_reply", "false") == "true"
-    if AI_ENABLED and ai_auto and SUPERVISOR_TOKEN:
-        threading.Thread(
-            target=ai_reply,
-            args=(sms["sender"], sms["message"]),
-            daemon=True
-        ).start()
+        logger.info("AI check: enabled=%s auto=%s token=%s", ai_enabled_now, ai_auto, bool(SUPERVISOR_TOKEN))
+        if ai_enabled_now and ai_auto:
+            if SUPERVISOR_TOKEN:
+                threading.Thread(
+                    target=ai_reply,
+                    args=(sms["sender"], sms["message"]),
+                    daemon=True
+                ).start()
+            else:
+                logger.warning("AI auto-reply: kein SUPERVISOR_TOKEN! homeassistant_api in config.yaml aktiviert?")
 
 
 def ai_reply(sender: str, message: str):
