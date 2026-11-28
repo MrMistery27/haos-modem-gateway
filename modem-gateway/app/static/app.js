@@ -1,3 +1,5 @@
+const BASE_PATH = window.location.pathname.replace(/\/+$/, '');
+
 // GSM Modem Gateway – Frontend JS
 
 let ws = null;
@@ -299,7 +301,7 @@ async function api(path, method = 'GET', body = null) {
   try {
     const opts = { method, headers: { 'Content-Type': 'application/json' } };
     if (body) opts.body = JSON.stringify(body);
-    const res = await fetch(path, opts);
+    const res = await fetch(BASE_PATH + path, opts);
     if (!res.ok) return null;
     return await res.json();
   } catch (e) {
