@@ -150,11 +150,21 @@ def ai_reply(sender: str, message: str):
             if custom:
                 system_prompt = custom
 
-        # Erstkonktakt tracken
-        is_first = False
+        # Erstkonktakt direkt per SQL prüfen
+        is_first = True
         if db:
-            is_first = db.is_first_contact(sender)
-            db.track_contact(sender)
+            try:
+                conn = db._conn()
+                conn.execute("""CREATE TABLE IF NOT EXISTS known_contacts (
+                    number TEXT PRIMARY KEY,
+                    first_seen TEXT DEFAULT (datetime('now')),
+                    message_count INTEGER DEFAULT 0)""")
+                row = conn.execute("SELECT number FROM known_contacts WHERE number=?", (sender,)).fetchone()
+                is_first = row is None
+                conn.execute("INSERT INTO known_contacts (number, message_count) VALUES (?,1) ON CONFLICT(number) DO UPDATE SET message_count=message_count+1", (sender,))
+                conn.commit()
+            except Exception as e:
+                logger.warning("known_contacts Fehler: %s", e)
 
         # Kontext-Nachricht aufbauen
         user_content = message

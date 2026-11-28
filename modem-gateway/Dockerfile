@@ -14,3 +14,4 @@ COPY run.sh /run.sh
 RUN chmod +x /run.sh
 
 CMD ["/run.sh"]
+# Force rebuild Sat 28 Nov 19:42:32 CET 2026
