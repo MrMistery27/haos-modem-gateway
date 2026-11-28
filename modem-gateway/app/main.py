@@ -178,16 +178,18 @@ def ai_reply(sender: str, message: str):
             headers=headers,
             timeout=30,
         )
+        logger.info("=== Anthropic Response: %s ===", resp.status_code)
         if resp.status_code == 200:
             data = resp.json()
             reply_text = data["content"][0]["text"].strip()[:160]
+            logger.info("=== AI Antwort: %s ===", reply_text[:80])
             if reply_text and modem:
                 success = modem.send_sms(sender, reply_text)
                 if success and db:
                     db.save_outbox(sender, reply_text, "sent", "[KI-Antwort]")
                 logger.info("Claude reply sent to %s: %s", sender, reply_text[:50])
         else:
-            logger.error("Anthropic API error: %s – %s", resp.status_code, resp.text[:200])
+            logger.error("=== Anthropic API FEHLER: %s – %s ===", resp.status_code, resp.text[:500])
     except Exception as e:
         logger.error("AI reply failed: %s", e)
 
